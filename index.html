@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Heart Animation</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+    <style>
+      body {
+        margin: 0;
+        background: black;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+      #text-container {
+        position: absolute;
+        color: #ff4d6d;
+        font-family: 'Dancing Script', cursive;
+        font-size: 5rem;
+        text-align: center;
+        pointer-events: none;
+        opacity: 0; /* Start hidden */
+        text-shadow: 0 0 10px #ff4d6d, 0 0 20px #ff4d6d;
+        animation: fadeInGlow 4s ease-in forwards;
+        animation-delay: 2s; /* Wait for heart to start forming */
+      }
+
+      @keyframes fadeInGlow {
+        0% { opacity: 0; transform: scale(0.8); filter: blur(10px); }
+        100% { opacity: 1; transform: scale(1); filter: blur(0px); }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="text-container">I love you</div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.z = 15;
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      document.body.appendChild(renderer.domElement);
+
+      const count = 15000;
+      const targetPos = new Float32Array(count * 3);
+      const startPos = new Float32Array(count * 3);
+
+      for (let i = 0; i < count; i++) {
+        // Heart Math
+        let t = Math.random() * Math.PI * 2;
+        let r = Math.sqrt(Math.random()); 
+        let x = 16 * Math.pow(Math.sin(t), 3);
+        let y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+
+        targetPos[i * 3] = x * 0.4 * r;
+        targetPos[i * 3 + 1] = y * 0.4 * r;
+        targetPos[i * 3 + 2] = (Math.random() - 0.5) * 2;
+
+        // Random Start positions
+        startPos[i * 3] = (Math.random() - 0.5) * 60;
+        startPos[i * 3 + 1] = (Math.random() - 0.5) * 60;
+        startPos[i * 3 + 2] = (Math.random() - 0.5) * 60;
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(startPos, 3));
+
+      const material = new THREE.PointsMaterial({
+        color: 0xff4d6d,
+        size: 0.045,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        opacity: 0.8,
+      });
+
+      const points = new THREE.Points(geo, material);
+      scene.add(points);
+
+      let time = 0;
+
+      function animate() {
+        requestAnimationFrame(animate);
+        time += 0.02;
+
+        const positions = geo.attributes.position.array;
+
+        // Pulse logic
+        const pulse = 1 + Math.sin(time * 2) * 0.05; 
+
+        for (let i = 0; i < count; i++) {
+          const i3 = i * 3;
+          positions[i3] += (targetPos[i3] * pulse - positions[i3]) * 0.03;
+          positions[i3 + 1] += (targetPos[i3 + 1] * pulse - positions[i3 + 1]) * 0.03;
+          positions[i3 + 2] += (targetPos[i3 + 2] - positions[i3 + 2]) * 0.03;
+        }
+
+        geo.attributes.position.needsUpdate = true;
+
+        points.rotation.y = Math.sin(time * 0.5) * 0.1;
+        points.rotation.x = Math.cos(time * 0.5) * 0.1;
+
+        renderer.render(scene, camera);
+      }
+
+      animate();
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    </script>
+  </body>
+</html>
